@@ -1,0 +1,142 @@
+﻿@page "/"
+@inject NavigationManager NavigationManager
+@inject Sistemadeproducto.Services.IInventoryService InventoryService
+
+<PageTitle>Sistema de Gestión de Productos</PageTitle>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="display-4 text-primary">
+                    <i class="fas fa-boxes"></i> Sistema de Gestión de Productos
+                </h1>
+                <button class="btn btn-primary btn-lg" @onclick="NavigateToProducts">
+                    <i class="fas fa-list"></i> Ver Productos
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 border-primary">
+                <div class="card-body text-center">
+                    <i class="fas fa-box fa-3x text-primary mb-3"></i>
+                    <h5 class="card-title">Total de Productos</h5>
+                    <h2 class="card-text text-primary">@totalProducts</h2>
+                    <p class="text-muted">productos registrados</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 border-warning">
+                <div class="card-body text-center">
+                    <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+                    <h5 class="card-title">Stock Bajo</h5>
+                    <h2 class="card-text text-warning">@lowStockProducts</h2>
+                    <p class="text-muted">productos con stock bajo</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 border-success">
+                <div class="card-body text-center">
+                    <i class="fas fa-dollar-sign fa-3x text-success mb-3"></i>
+                    <h5 class="card-title">Valor Total</h5>
+                    <h2 class="card-text text-success">@totalValue.ToString("C")</h2>
+                    <p class="text-muted">valor del inventario</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-chart-bar"></i> Acciones Rápidas
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <button class="btn btn-success btn-lg w-100" @onclick="NavigateToAddProduct">
+                                <i class="fas fa-plus"></i><br>
+                                <small>Agregar Producto</small>
+                            </button>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <button class="btn btn-info btn-lg w-100" @onclick="NavigateToProducts">
+                                <i class="fas fa-search"></i><br>
+                                <small>Buscar Productos</small>
+                            </button>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <button class="btn btn-warning btn-lg w-100" @onclick="NavigateToLowStock">
+                                <i class="fas fa-exclamation-triangle"></i><br>
+                                <small>Stock Bajo</small>
+                            </button>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <button class="btn btn-secondary btn-lg w-100" @onclick="RefreshData">
+                                <i class="fas fa-sync"></i><br>
+                                <small>Actualizar Datos</small>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private int totalProducts;
+    private int lowStockProducts;
+    private decimal totalValue;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDashboardData();
+    }
+
+    private async Task LoadDashboardData()
+    {
+        try
+        {
+            var products = await InventoryService.GetAllProductsAsync();
+            totalProducts = products.Count();
+            lowStockProducts = products.Count(p => p.IsLowStock);
+            totalValue = products.Sum(p => p.Price * p.StockQuantity);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading dashboard data: {ex.Message}");
+        }
+    }
+
+    private void NavigateToProducts()
+    {
+        NavigationManager.NavigateTo("/products");
+    }
+
+    private void NavigateToAddProduct()
+    {
+        NavigationManager.NavigateTo("/products/add");
+    }
+
+    private void NavigateToLowStock()
+    {
+        NavigationManager.NavigateTo("/products?filter=lowstock");
+    }
+
+    private async Task RefreshData()
+    {
+        await LoadDashboardData();
+        StateHasChanged();
+    }
+}

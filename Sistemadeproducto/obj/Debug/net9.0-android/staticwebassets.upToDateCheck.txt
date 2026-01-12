@@ -1,0 +1,8 @@
+wwwroot\css\app.css
+wwwroot\css\bootstrap\bootstrap.min.css
+wwwroot\css\bootstrap\bootstrap.min.css.map
+wwwroot\index.html
+C:\xampp\htdocs\Jeremy Examen\Sistemadeproducto\wwwroot\css\app.css
+C:\xampp\htdocs\Jeremy Examen\Sistemadeproducto\wwwroot\css\bootstrap\bootstrap.min.css
+C:\xampp\htdocs\Jeremy Examen\Sistemadeproducto\wwwroot\css\bootstrap\bootstrap.min.css.map
+C:\xampp\htdocs\Jeremy Examen\Sistemadeproducto\wwwroot\index.html

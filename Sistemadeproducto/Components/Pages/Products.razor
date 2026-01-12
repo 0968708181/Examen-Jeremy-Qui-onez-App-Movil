@@ -1,0 +1,283 @@
+@page "/products"
+@inject NavigationManager NavigationManager
+@inject Sistemadeproducto.Services.IInventoryService InventoryService
+
+<PageTitle>Lista de Productos</PageTitle>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-boxes"></i> Productos</h2>
+                <button class="btn btn-primary" @onclick="NavigateToAddProduct">
+                    <i class="fas fa-plus"></i> Agregar Producto
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros y búsqueda -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" class="form-control" placeholder="Buscar productos..."
+                       @bind="searchTerm" @bind:event="oninput" />
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select class="form-select" @bind="selectedCategory">
+                <option value="">Todas las categorías</option>
+                @foreach (var category in categories)
+                {
+                    <option value="@category">@category</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-3">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="lowStockFilter"
+                       @bind="showLowStockOnly" />
+                <label class="form-check-label" for="lowStockFilter">
+                    Solo stock bajo
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estadísticas -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h5>Total Productos</h5>
+                    <h3 class="text-primary">@filteredProducts.Count()</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h5>Valor Total</h5>
+                    <h3 class="text-success">@filteredProducts.Sum(p => p.Price * p.StockQuantity).ToString("C")</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h5>Stock Bajo</h5>
+                    <h3 class="text-warning">@filteredProducts.Count(p => p.IsLowStock)</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de productos -->
+    @if (isLoading)
+    {
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+    }
+    else if (!filteredProducts.Any())
+    {
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle fa-2x mb-3"></i>
+            <h5>No se encontraron productos</h5>
+            <p>No hay productos que coincidan con los criterios de búsqueda.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-striped table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th>Stock</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var product in filteredProducts)
+                    {
+                        <tr class="@GetRowClass(product)">
+                            <td>
+                                <strong>@product.Name</strong>
+                                @if (!string.IsNullOrWhiteSpace(product.Description))
+                                {
+                                    <br><small class="text-muted">@product.Description</small>
+                                }
+                            </td>
+                            <td>@product.Category</td>
+                            <td>@product.FormattedPrice</td>
+                            <td>
+                                <span class="badge @GetStockBadgeClass(product)">
+                                    @product.StockQuantity
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge @GetStatusBadgeClass(product)">
+                                    @product.StockStatus
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button class="btn btn-sm btn-outline-primary"
+                                            @onclick="() => NavigateToEditProduct(product.Id)">
+                                        <i class="fas fa-edit"></i> Editar
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger"
+                                            @onclick="() => DeleteProduct(product)">
+                                        <i class="fas fa-trash"></i> Eliminar
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private IEnumerable<Sistemadeproducto.Models.Product> allProducts = new List<Sistemadeproducto.Models.Product>();
+    private IEnumerable<Sistemadeproducto.Models.Product> filteredProducts = new List<Sistemadeproducto.Models.Product>();
+    private IEnumerable<string> categories = new List<string>();
+    private string searchTerm = string.Empty;
+    private string selectedCategory = string.Empty;
+    private bool showLowStockOnly = false;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProducts();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+
+        if (query["filter"] == "lowstock")
+        {
+            showLowStockOnly = true;
+        }
+
+        await ApplyFilters();
+    }
+
+    private async Task LoadProducts()
+    {
+        try
+        {
+            isLoading = true;
+            allProducts = await InventoryService.GetAllProductsAsync();
+            categories = allProducts
+                .Select(p => p.Category)
+                .Where(c => !string.IsNullOrWhiteSpace(c))
+                .Distinct()
+                .OrderBy(c => c)
+                .ToList();
+
+            await ApplyFilters();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading products: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task ApplyFilters()
+    {
+        try
+        {
+            IEnumerable<Sistemadeproducto.Models.Product> filtered = allProducts;
+
+            // Aplicar filtro de stock bajo
+            if (showLowStockOnly)
+            {
+                filtered = await InventoryService.GetLowStockProductsAsync();
+            }
+
+            // Aplicar filtro de categoría
+            if (!string.IsNullOrWhiteSpace(selectedCategory))
+            {
+                filtered = filtered.Where(p =>
+                    p.Category.Equals(selectedCategory, StringComparison.OrdinalIgnoreCase));
+            }
+
+            // Aplicar búsqueda
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                var term = searchTerm.ToLowerInvariant();
+                filtered = filtered.Where(p =>
+                    p.Name.ToLowerInvariant().Contains(term) ||
+                    p.Description.ToLowerInvariant().Contains(term) ||
+                    p.Category.ToLowerInvariant().Contains(term));
+            }
+
+            filteredProducts = filtered.OrderBy(p => p.Name).ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error applying filters: {ex.Message}");
+        }
+    }
+
+    private string GetRowClass(Sistemadeproducto.Models.Product product)
+    {
+        return product.IsLowStock ? "table-warning" : "";
+    }
+
+    private string GetStockBadgeClass(Sistemadeproducto.Models.Product product)
+    {
+        return product.StockQuantity == 0 ? "bg-danger" :
+               product.StockQuantity < 10 ? "bg-warning text-dark" : "bg-success";
+    }
+
+    private string GetStatusBadgeClass(Sistemadeproducto.Models.Product product)
+    {
+        return product.StockQuantity == 0 ? "bg-danger" :
+               product.StockQuantity < 10 ? "bg-warning text-dark" : "bg-success";
+    }
+
+    private void NavigateToAddProduct()
+    {
+        NavigationManager.NavigateTo("/products/add");
+    }
+
+    private void NavigateToEditProduct(int productId)
+    {
+        NavigationManager.NavigateTo($"/products/edit/{productId}");
+    }
+
+    private async Task DeleteProduct(Sistemadeproducto.Models.Product product)
+    {
+        // Simplificar eliminación sin confirmación por ahora
+        // En una aplicación real, usaríamos un diálogo de confirmación
+        try
+        {
+            var success = await InventoryService.DeleteProductAsync(product.Id);
+            if (success)
+            {
+                await LoadProducts(); // Recargar la lista
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error deleting product: {ex.Message}");
+        }
+    }
+}

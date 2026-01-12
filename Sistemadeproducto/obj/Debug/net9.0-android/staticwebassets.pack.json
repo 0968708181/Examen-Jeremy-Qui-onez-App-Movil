@@ -1,0 +1,45 @@
+{
+  "Files": [
+    {
+      "Id": "C:\\xampp\\htdocs\\Jeremy Examen\\Sistemadeproducto\\obj\\Debug\\net9.0-android\\scopedcss\\bundle\\Sistemadeproducto.styles.css",
+      "PackagePath": "staticwebassets\\Sistemadeproducto.styles.css"
+    },
+    {
+      "Id": "C:\\xampp\\htdocs\\Jeremy Examen\\Sistemadeproducto\\wwwroot\\css\\app.css",
+      "PackagePath": "staticwebassets\\css\\app.css"
+    },
+    {
+      "Id": "C:\\xampp\\htdocs\\Jeremy Examen\\Sistemadeproducto\\wwwroot\\css\\bootstrap\\bootstrap.min.css",
+      "PackagePath": "staticwebassets\\css\\bootstrap\\bootstrap.min.css"
+    },
+    {
+      "Id": "C:\\xampp\\htdocs\\Jeremy Examen\\Sistemadeproducto\\wwwroot\\css\\bootstrap\\bootstrap.min.css.map",
+      "PackagePath": "staticwebassets\\css\\bootstrap\\bootstrap.min.css.map"
+    },
+    {
+      "Id": "C:\\xampp\\htdocs\\Jeremy Examen\\Sistemadeproducto\\wwwroot\\index.html",
+      "PackagePath": "staticwebassets\\index.html"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-android\\staticwebassets\\msbuild.Sistemadeproducto.Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssetEndpoints.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-android\\staticwebassets\\msbuild.Sistemadeproducto.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-android\\staticwebassets\\msbuild.build.Sistemadeproducto.props",
+      "PackagePath": "build\\Sistemadeproducto.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-android\\staticwebassets\\msbuild.buildMultiTargeting.Sistemadeproducto.props",
+      "PackagePath": "buildMultiTargeting\\Sistemadeproducto.props"
+    },
+    {
+      "Id": "obj\\Debug\\net9.0-android\\staticwebassets\\msbuild.buildTransitive.Sistemadeproducto.props",
+      "PackagePath": "buildTransitive\\Sistemadeproducto.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

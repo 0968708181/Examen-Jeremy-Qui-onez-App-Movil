@@ -1,0 +1,288 @@
+@page "/products/add"
+@page "/products/edit/{ProductId:int}"
+
+@inject NavigationManager NavigationManager
+@inject Sistemadeproducto.Services.IInventoryService InventoryService
+
+<PageTitle>@pageTitle</PageTitle>
+
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2><i class="fas fa-box"></i> @pageTitle</h2>
+                <button class="btn btn-secondary" @onclick="NavigateBack">
+                    <i class="fas fa-arrow-left"></i> Volver
+                </button>
+            </div>
+        </div>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-triangle"></i> @errorMessage
+            </div>
+        }
+
+        <div class="row">
+            <div class="col-md-8 offset-md-2">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="card-title mb-0">Información del Producto</h5>
+                    </div>
+                    <div class="card-body">
+                        <form @onsubmit="HandleSubmit">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="name" class="form-label">Nombre *</label>
+                                    <input type="text" class="form-control @GetFieldClass("Name")"
+                                           id="name" @bind="product.Name" required />
+                                    <div class="invalid-feedback">
+                                        El nombre del producto es requerido
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="category" class="form-label">Categoría</label>
+                                    <input type="text" class="form-control" id="category"
+                                           @bind="product.Category"
+                                           placeholder="Ej: Electrónicos, Ropa, etc." />
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Descripción</label>
+                                <textarea class="form-control" id="description" rows="3"
+                                          @bind="product.Description"
+                                          placeholder="Descripción detallada del producto"></textarea>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label for="price" class="form-label">Precio *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" class="form-control @GetFieldClass("Price")"
+                                               id="price" @bind="product.Price" min="0.01" step="0.01" required />
+                                        <div class="invalid-feedback">
+                                            El precio debe ser mayor a 0
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="stock" class="form-label">Cantidad en Stock *</label>
+                                    <input type="number" class="form-control @GetFieldClass("StockQuantity")"
+                                           id="stock" @bind="product.StockQuantity" min="0" required />
+                                    <div class="invalid-feedback">
+                                        La cantidad debe ser mayor o igual a 0
+                                    </div>
+                                </div>
+                            </div>
+
+                            @if (!isNewProduct)
+                            {
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Fecha de Creación</label>
+                                        <input type="text" class="form-control" readonly
+                                               value="@product.CreatedDate.ToString("dd/MM/yyyy HH:mm")" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Última Modificación</label>
+                                        <input type="text" class="form-control" readonly
+                                               value="@product.LastModifiedDate.ToString("dd/MM/yyyy HH:mm")" />
+                                    </div>
+                                </div>
+                            }
+
+                            <!-- Información calculada -->
+                            <div class="alert alert-info">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Estado del Stock:</strong>
+                                        <span class="badge @GetStatusBadgeClass() ms-2">
+                                            @product.StockStatus
+                                        </span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Valor Total:</strong>
+                                        <span class="text-success ms-2">
+                                            @(product.StockQuantity * product.Price).ToString("C")
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-secondary" @onclick="NavigateBack">
+                                    <i class="fas fa-times"></i> Cancelar
+                                </button>
+
+                                @if (!isNewProduct)
+                                {
+                                    <button type="button" class="btn btn-danger"
+                                            @onclick="DeleteProduct" disabled="@isLoading">
+                                        <i class="fas fa-trash"></i> Eliminar
+                                    </button>
+                                }
+
+                                <button type="submit" class="btn btn-primary" disabled="@isLoading || !CanSave()">
+                                    <i class="fas fa-save"></i> @saveButtonText
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public int ProductId { get; set; }
+
+    private Sistemadeproducto.Models.Product product = new();
+    private bool isNewProduct = true;
+    private bool isLoading = true;
+    private string errorMessage = string.Empty;
+    private string pageTitle = "Nuevo Producto";
+    private string saveButtonText = "Guardar";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProduct();
+    }
+
+    private async Task LoadProduct()
+    {
+        try
+        {
+            isLoading = true;
+            errorMessage = string.Empty;
+
+            if (ProductId == 0)
+            {
+                // Nuevo producto
+                product = new Sistemadeproducto.Models.Product();
+                isNewProduct = true;
+                pageTitle = "Nuevo Producto";
+                saveButtonText = "Crear Producto";
+            }
+            else
+            {
+                // Cargar producto existente
+                var loadedProduct = await InventoryService.GetProductByIdAsync(ProductId);
+                if (loadedProduct == null)
+                {
+                    errorMessage = "Producto no encontrado";
+                    return;
+                }
+
+                product = loadedProduct;
+                isNewProduct = false;
+                pageTitle = $"Editar: {product.Name}";
+                saveButtonText = "Actualizar Producto";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al cargar el producto: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private bool CanSave()
+    {
+        return !string.IsNullOrWhiteSpace(product.Name) &&
+               product.Price > 0 &&
+               product.StockQuantity >= 0;
+    }
+
+    private async Task HandleSubmit()
+    {
+        if (!CanSave())
+            return;
+
+        try
+        {
+            isLoading = true;
+            errorMessage = string.Empty;
+
+            if (isNewProduct)
+            {
+                await InventoryService.AddProductAsync(product);
+                NavigationManager.NavigateTo("/products");
+            }
+            else
+            {
+                await InventoryService.UpdateProductAsync(product);
+                NavigationManager.NavigateTo("/products");
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al guardar el producto: {ex.Message}";
+            isLoading = false;
+        }
+    }
+
+    private async Task DeleteProduct()
+    {
+        if (isNewProduct)
+            return;
+
+        // Simplificar eliminación sin confirmación por ahora
+        // En una aplicación real, usaríamos un diálogo de confirmación
+        try
+        {
+            isLoading = true;
+            var success = await InventoryService.DeleteProductAsync(product.Id);
+            if (success)
+            {
+                NavigationManager.NavigateTo("/products");
+            }
+            else
+            {
+                errorMessage = "No se pudo eliminar el producto.";
+            }
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Error al eliminar el producto: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private void NavigateBack()
+    {
+        NavigationManager.NavigateTo("/products");
+    }
+
+    private string GetFieldClass(string fieldName)
+    {
+        // Aquí podríamos agregar validación visual más sofisticada
+        return string.Empty;
+    }
+
+    private string GetStatusBadgeClass()
+    {
+        return product.StockQuantity == 0 ? "bg-danger" :
+               product.StockQuantity < 10 ? "bg-warning text-dark" : "bg-success";
+    }
+}
